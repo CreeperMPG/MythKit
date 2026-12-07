@@ -189,10 +189,6 @@ namespace MythKit.Pages.RestrictionsRemoving
                 return Tuple.Create(actionName, false, ex.Message);
             }
         }
-        public readonly string SPMWS = "Software\\Policies\\Microsoft\\Windows\\System";
-        public readonly string SMWCPS = "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System";
-        public readonly string SMWCPE = "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer";
-        public readonly string IFEO = Encoding.UTF8.GetString(Convert.FromBase64String("U09GVFdBUkVcTWljcm9zb2Z0XFdpbmRvd3MgTlRcQ3VycmVudFZlcnNpb25cSW1hZ2UgRmlsZSBFeGVjdXRpb24gT3B0aW9uc1w="));
 
         // ref => https://GitHub.com/CreeperMPG/jfglzs
         private List<Tuple<string, bool, string>> RecoverySystem_Background()
@@ -202,48 +198,69 @@ namespace MythKit.Pages.RestrictionsRemoving
                 RecoverySystem_TryRun("关闭机房管理助手", KillJFGLZS_Executor),
 
                 // 恢复命令提示符 (CMD)
-                RecoverySystem_TryRun("恢复命令提示符", () => RegUtils.EnsureRegValueZeroOrNotExists(
-                        SPMWS,
-                        "DisableCMD"
+                RecoverySystem_TryRun("恢复命令提示符", () => RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Policies\\Microsoft\\Windows\\System",
+                        "DisableCMD",
+                        0,
+                        RegistryValueKind.DWord
                     )),
 
                 // 恢复注册表编辑器
-                RecoverySystem_TryRun("恢复注册表编辑器", () => RegUtils.EnsureRegValueZeroOrNotExists(
-                        SMWCPS,
-                        "DisableRegistryTools"
+                RecoverySystem_TryRun("恢复注册表编辑器", () => RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+                        "DisableRegistryTools",
+                        0,
+                        RegistryValueKind.DWord
+                    )),
+                
+                // 恢复任务管理器
+                RecoverySystem_TryRun("恢复任务管理器", () => RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+                        "DisableTaskMgr",
+                        0,
+                        RegistryValueKind.DWord
                     )),
 
-                // 恢复任务管理器
-                RecoverySystem_TryRun("恢复任务管理器", () => RegUtils.EnsureRegValueZeroOrNotExists(
-                        SMWCPS,
-                        "DisableTaskMgr"
-                    )),
 
                 // 恢复控制面板与设置
                 RecoverySystem_TryRun("恢复控制面板与设置", () =>
                 {
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPE, "NoControlPanel");
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPE, "NoSettingsPage");
+                    RegUtils.DeleteRegistryKey(Registry.CurrentUser, "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "NoControlPanel", false);
+                    RegUtils.DeleteRegistryKey(Registry.CurrentUser, "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer", "NoSettingsPage", false);
                 }),
                 
                 // 恢复 MMC
                 RecoverySystem_TryRun("恢复 Windows 管理控制台", () =>
-                    RegUtils.EnsureRegValueZeroOrNotExists("Software\\Policies\\Microsoft", "MMC")
+                    RegUtils.DeleteRegistryKey(Registry.CurrentUser, "Software\\Policies\\Microsoft", "MMC", false)
                 ),
 
                 // 恢复运行对话框 (Win+R)
-                RecoverySystem_TryRun("恢复运行对话框", () =>
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPE, "NoRun")
-                ),
-
-                RecoverySystem_TryRun("删除运行框黑名单", () =>
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPE, "DisallowRun")
-                ),
+                RecoverySystem_TryRun("恢复运行对话框", () => RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+                        "NoRun",
+                        0,
+                        RegistryValueKind.DWord
+                    )),
+                RecoverySystem_TryRun("删除运行框黑名单", () => RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+                        "DisallowRun",
+                        0,
+                        RegistryValueKind.DWord
+                    )),
 
                 // 恢复锁屏 (Win+L)
-                RecoverySystem_TryRun("恢复锁屏", () =>
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPS, "DisableLockWorkstation")
-                ),
+                RecoverySystem_TryRun("恢复锁屏", () => RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+                        "DisableLockWorkstation",
+                        0,
+                        RegistryValueKind.DWord
+                    )),
 
                 // 删除机房管理助手自启动项 (Run 键)
                 RecoverySystem_TryRun("删除机房管理助手自启动项", () =>
@@ -299,8 +316,22 @@ namespace MythKit.Pages.RestrictionsRemoving
                 // 恢复文件夹选项
                 RecoverySystem_TryRun("恢复文件夹选项", () =>
                 {
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPE, "NoFolderOptions");
-                    RegUtils.EnsureRegValueZeroOrNotExists("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "HideFileExt");
+                    RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+                        "NoFolderOptions",
+                        0,
+                        RegistryValueKind.DWord
+                    );
+
+                    RegUtils.WriteRegistryValue(
+                        Registry.CurrentUser,
+                        "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+                        "HideFileExt",
+                        0,
+                        RegistryValueKind.DWord
+                    );
+
                     RegUtils.WriteRegistryValue(
                         Registry.CurrentUser,
                         "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
@@ -331,9 +362,13 @@ namespace MythKit.Pages.RestrictionsRemoving
                 }),
 
                 // 恢复任务栏右键菜单
-                RecoverySystem_TryRun("恢复任务栏右键菜单", () =>
-                    RegUtils.EnsureRegValueZeroOrNotExists(SMWCPE, "NoTrayContextMenu")
-                ),
+                RecoverySystem_TryRun("恢复任务栏右键菜单", () => RegUtils.WriteRegistryValue(
+                    Registry.CurrentUser,
+                    "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+                    "NoTrayContextMenu",
+                    0,
+                    RegistryValueKind.DWord
+                )),
 
                 // 恢复任务视图按钮 (Win+Tab)
                 RecoverySystem_TryRun("恢复任务视图按钮", () => RegUtils.WriteRegistryValue(
@@ -514,6 +549,7 @@ namespace MythKit.Pages.RestrictionsRemoving
                 // 删除所有被劫持的工具
                 RecoverySystem_TryRun("删除被劫持的系统工具/内置游戏", () =>
                 {
+                    string ifeoPath = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\";
                     string[] ifeoKeys = new string[]
                     {
                         "taskkill.exe", "ntsd.exe", "sidebar.exe", "Chess.exe",
@@ -525,7 +561,7 @@ namespace MythKit.Pages.RestrictionsRemoving
 
                     foreach (string keyName in ifeoKeys)
                     {
-                        RegUtils.DeleteRegistryKey(Registry.LocalMachine, IFEO, keyName);
+                        RegUtils.DeleteRegistryKey(Registry.LocalMachine, ifeoPath, keyName);
                     }
                 }),
 
@@ -638,8 +674,9 @@ namespace MythKit.Pages.RestrictionsRemoving
         {
             try
             {
-                RegUtils.WriteRegistryValue(Registry.LocalMachine, IFEO + "jfglzsn.exe", "Debugger", "null");
-                RegUtils.WriteRegistryValue(Registry.LocalMachine, IFEO + "jfglzs.exe", "Debugger", "null");
+                string ifeoPath = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\";
+                RegUtils.WriteRegistryValue(Registry.LocalMachine, ifeoPath + "jfglzsn.exe", "Debugger", "null");
+                RegUtils.WriteRegistryValue(Registry.LocalMachine, ifeoPath + "jfglzs.exe", "Debugger", "null");
                 Modern.ContentDialog successDialog = new Modern.ContentDialog()
                 {
                     Title = "操作完成",
